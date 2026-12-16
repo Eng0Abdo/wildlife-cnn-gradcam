@@ -1,0 +1,20 @@
+\section{Dataset and preprocessing}
+\subsection{Source and properties}
+We use the dataset \texttt{mertcobanov/animals} from Hugging Face~\cite{animals}. It has a single labelled split of 5,400 colour images in 90 animal classes, with 60 images per class, so it is exactly balanced (Figure~\ref{fig:dist}). Image resolution varies widely: widths range from \todo{min} to \todo{max} pixels (median \todo{median}) and heights from \todo{min} to \todo{max} pixels (median \todo{median}). Figure~\ref{fig:samples} shows examples. The dataset page gives no description of how the images were collected or of their licence, which limits what can be said about their quality and possible biases.
+
+\subsection{Sampling and split}
+The assignment allows at most 8,000 class-balanced images; the dataset is smaller, so all images are kept. We then make a stratified split with seed 42: 3,780 training, 810 validation and 810 test images, that is 42, 9 and 9 per class. Model selection uses only the validation set. With nine test images per class, a single error changes the recall of that class by about 11 percentage points, so per-class results should be read with caution.
+
+\begin{figure}[tbp]
+\centering\fig{class_distribution.png}{0.85\linewidth}
+\caption{Number of images per class in the training, validation and test sets.}\label{fig:dist}
+\end{figure}
+\begin{figure}[tbp]
+\centering\fig{samples.png}{0.8\linewidth}
+\caption{Twelve training images with their labels.}\label{fig:samples}
+\end{figure}
+
+\subsection{Preprocessing and augmentation}
+All images are converted to RGB and normalised with the ImageNet channel means and standard deviations, matching the input the pretrained backbones expect. For validation and testing, the shorter side is resized to 256 pixels and a central $224\times224$ crop is taken. This is deterministic and keeps the aspect ratio, although an animal near the border may be cut off.
+
+Augmentation is applied to training images only. A random resized crop (70--100\% of the image area) imitates changes in distance and framing while limiting the risk of removing the animal. Horizontal flipping is safe because a mirrored animal belongs to the same species. Rotation of up to $15^{\circ}$ covers tilted cameras; we do not flip vertically, as upside-down animals are rare in photographs. Brightness, contrast and saturation vary by up to 20\% to imitate outdoor lighting, but hue changes by at most 0.02 because coat and feather colour help to tell species apart.
