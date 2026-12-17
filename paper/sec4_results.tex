@@ -1,0 +1,63 @@
+\section{Results and discussion}
+\subsection{Feature extraction benchmark}
+Table~\ref{tab:fe_benchmark} compares the three frozen-backbone baselines on the 810-image test set. Note that because every test class has identical support (9 images), macro- and weighted-averaged metrics are mathematically equal, and macro recall equals test accuracy.
+
+\begin{table}[tbp]
+\centering
+\caption{Task 2 feature extraction benchmark across the three pretrained CNNs (10 epochs, batch size 32).}\label{tab:fe_benchmark}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+Model & Val F1 & Test Acc & Macro P & Macro R & Macro F1 & Train (s) & s/epoch & Latency (ms) & Throughput (img/s) & Trainable / Total Params \\
+\midrule
+\textbf{ResNet-50} & \textbf{0.9393} & 0.9296 & 0.9373 & 0.9296 & 0.9297 & 714.3 & 71.4 & \textbf{15.87} & 804.9 & 184,410 / 23.69M \\
+DenseNet-121 & 0.9246 & \textbf{0.9321} & \textbf{0.9383} & \textbf{0.9321} & \textbf{0.9321} & 734.6 & 73.5 & 29.75 & 655.9 & 92,250 / 7.05M \\
+GoogLeNet & 0.8992 & 0.9012 & 0.9088 & 0.9012 & 0.8980 & 719.1 & 71.9 & 18.70 & \textbf{1301.7} & 92,250 / 5.69M \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Strictly following the validation macro-F1 criterion, \textbf{ResNet-50} is selected as the best model ($0.9393$ vs.\ $0.9246$ for DenseNet-121 and $0.8992$ for GoogLeNet). ResNet-50 also achieves the fastest single-image inference ($15.87\mathrm{ ms/image}$) and the shortest training time ($714.3\mathrm{ s}$ total, $71.4\mathrm{ s/epoch}$, dominated by on-the-fly Parquet image decoding), offsetting its larger parameter footprint ($23.69\mathrm{M}$). DenseNet-121 attains slightly higher test accuracy ($0.9321$) but is nearly twice as slow at batch-size-1 inference ($29.75\mathrm{ ms/image}$) due to dense feature-map concatenations, while GoogLeNet achieves the highest batch-64 throughput ($1301.7\mathrm{ img/s}$) at lower classification accuracy ($0.9012$). Figure~\ref{fig:fe_curves} shows smooth convergence across all three feature-extraction runs.
+
+\begin{figure}[tbp]
+\centering\fig{fe_training_curves.png}{0.98\linewidth}
+\caption{Training and validation loss and accuracy curves for Task 2 feature extraction.}\label{fig:fe_curves}
+\end{figure}
+
+\subsection{Progressive fine-tuning and before-vs.-after comparison}
+Unfreezing \texttt{layer4} in \textbf{Stage 1} improved validation macro-F1 from $0.9393$ to $0.9440$ (best at epoch 5, early-stopping at epoch 9 after $669.0\mathrm{ s}$). By contrast, unfreezing the full network in \textbf{Stage 2} dropped validation macro-F1 immediately to $0.9260$ on epoch 1 and triggered early stopping at epoch 5, as updating all $23.69\mathrm{M}$ parameters and early \texttt{BatchNorm2d} statistics on only 42 training images per class caused rapid overfitting (training accuracy was already $0.9987$). Consequently, Stage 1 is retained as the final fine-tuned model.
+
+\begin{table}[tbp]
+\centering
+\caption{ResNet-50 before (Task 2 feature extraction) vs.\ after (Task 3 Stage 1 fine-tuning).}\label{tab:before_after}
+\begin{tabular}{lccc}
+\toprule
+Metric & Before (FE) & After (Stage 1 FT) & Delta \\
+\midrule
+Validation macro-F1 & 0.9393 & \textbf{0.9440} & $+0.0047$ \\
+Test accuracy & \textbf{0.9296} & 0.9284 & $-0.0012$ \\
+Macro / weighted precision & \textbf{0.9373} & 0.9357 & $-0.0017$ \\
+Macro / weighted recall & \textbf{0.9296} & 0.9284 & $-0.0012$ \\
+Macro / weighted F1 & \textbf{0.9297} & 0.9287 & $-0.0010$ \\
+Training time (s) / sec per epoch & 714.3 / 71.4 & 669.0 / 74.3 & $-45.3$ / $+2.9$ \\
+Inference latency (ms/img) & 15.87 & 16.31 & $+0.44$ \\
+Throughput (img/s, batch 64) & 804.9 & 807.5 & $+2.6$ \\
+Trainable parameters & 184,410 & 15,149,146 & $+14,964,736$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:before_after} and Figure~\ref{fig:ft_curves} summarise the before-vs.-after results. Although Stage 1 raised validation macro-F1 by $+0.0047$, test accuracy shifted from $0.9296$ to $0.9284$ (a 1-image difference out of 810 test samples) and macro-F1 changed by $-0.0010$, while trainable parameters increased from $184\mathrm{K}$ to $15.15\mathrm{M}$. The $90\times90$ confusion matrix (Figure~\ref{fig:cm}) shows strong diagonal concentration, with remaining errors concentrated among visually similar species pairs—most notably \textit{rat} $\leftrightarrow$ \textit{mouse} (3 errors each), \textit{boar} $\rightarrow$ \textit{pig} (3), \textit{goat} $\rightarrow$ \textit{ox} (2) and \textit{dolphin} $\rightarrow$ \textit{shark} (2).
+
+\begin{figure}[tbp]
+\centering\fig{ft_training_curves.png}{0.88\linewidth}
+\caption{Training and validation loss and accuracy curves for ResNet-50 Stage 1 and Stage 2 fine-tuning.}\label{fig:ft_curves}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering\fig{confusion_matrix_final.png}{0.88\linewidth}
+\caption{Test-set confusion matrix ($90\times90$) of the final fine-tuned ResNet-50 (Stage 1).}\label{fig:cm}
+\end{figure}
+
+\subsection{Grad-CAM and error analysis}
+\todo{Kady: Grad-CAM saliency grid and Task 5 discussion}

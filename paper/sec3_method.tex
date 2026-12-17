@@ -1,0 +1,20 @@
+\section{Methodology}
+\subsection{Backbone architectures}
+We evaluate three ImageNet-pretrained convolutional neural networks from \texttt{torchvision.models}: ResNet-50~\cite{resnet}, DenseNet-121~\cite{densenet} and GoogLeNet~\cite{googlenet}.
+
+\textbf{ResNet-50} uses 50 weight layers organised into four residual stages of bottleneck blocks ($1\times1$, $3\times3$ and $1\times1$ convolutions) with identity skip connections~\cite{resnet}. Skip connections ease gradient flow in deep networks and produce a 2,048-dimensional global average pooled feature vector.
+
+\textbf{DenseNet-121} connects each layer within a dense block to every subsequent layer via channel-wise feature concatenation, separated by $1\times1$ transition layers with $2\times2$ average pooling~\cite{densenet}. Feature reuse keeps the total parameter count compact (7.05M) while yielding a 1,024-dimensional representation before the classifier.
+
+\textbf{GoogLeNet} stacks Inception modules that apply parallel $1\times1$, $3\times3$ and $5\times5$ convolutions together with $3\times3$ max pooling, using $1\times1$ bottlenecks to limit computation~\cite{googlenet}. It is the lightest of the three backbones (5.69M parameters) and outputs a 1,024-dimensional feature vector.
+
+\subsection{Transfer learning and progressive fine-tuning}
+In \textbf{Task 2 (feature extraction)}, we freeze every backbone parameter (\texttt{requires\_grad = False}) and replace the final linear layer (\texttt{fc} in ResNet-50 and GoogLeNet; \texttt{classifier} in DenseNet-121) with a new 90-class linear head. Each model is trained for 10 epochs using \texttt{AdamW} ($\mathrm{lr}=10^{-3}$), batch size 32, \texttt{torch.manual\_seed(42)}, and \texttt{torch.amp} mixed precision on a Colab GPU. The checkpoint achieving the highest validation macro-F1 is retained for each architecture.
+
+In \textbf{Task 3 (progressive fine-tuning)}, the best feature-extraction model is selected strictly by validation macro-F1 and fine-tuned in two consecutive stages for up to 15 epochs each with early stopping ($\mathrm{patience}=4$ on validation macro-F1). \textbf{Stage 1} unfreezes only the final convolutional block (\texttt{layer4} in ResNet-50) alongside the classification head; \textbf{Stage 2} starts from the best Stage 1 checkpoint and unfreezes the entire network. We apply differential learning rates—$10^{-4}$ for unfrozen backbone layers and $10^{-3}$ for the head—and keep frozen \texttt{BatchNorm2d} layers in \texttt{eval()} mode so running statistics are not corrupted. Between Stage 1 and Stage 2, the stage with higher validation macro-F1 is kept as the final model (\texttt{best\_finetuned.pt}).
+
+\subsection{Evaluation metrics}
+All models are evaluated on the held-out test set (810 images, 9 per class) using six measures: (1) top-1 accuracy; (2--4) macro- and weighted-averaged precision, recall and F1-score via \texttt{sklearn.metrics.precision\_recall\_fscore\_support}, accompanied by per-class reports; (5) total wall-clock training time in seconds and seconds per epoch; and (6) inference latency (ms/image) at batch size 1—measured after 10 warm-up passes with \texttt{torch.cuda.synchronize()} before every timer read—and throughput (images/s) at batch size 64, together with trainable and total parameter counts.
+
+\subsection{Grad-CAM}
+\todo{Kady: hook-based Grad-CAM implementation~\cite{gradcam}}
