@@ -1,15 +1,40 @@
-\documentclass[11pt]{article}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{graphicx,booktabs,xcolor,url,cite}
+\documentclass[11pt,twocolumn]{article}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\setlength{\columnsep}{0.6cm}
+\setlength{\emergencystretch}{2em}
+\usepackage{graphicx,booktabs,xcolor,url,cite,amsmath,amssymb}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 \newcommand{\fig}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}{\fbox{\parbox[c][3cm][c]{0.8\linewidth}{\centering\todo{run the notebook, then add figures/\detokenize{#1}}}}}}
+% Grad-CAM numbers are written by the notebook (Task 4.4) to figures/gradcam_macros.tex
+\IfFileExists{figures/gradcam_macros.tex}{\input{figures/gradcam_macros.tex}}{%
+\newcommand{\camAreaFE}{\todo{run nb}}%
+\newcommand{\camAreaFT}{\todo{run nb}}%
+\newcommand{\camTopFE}{\todo{run nb}}%
+\newcommand{\camTopFT}{\todo{run nb}}%
+\newcommand{\camBorderFE}{\todo{run nb}}%
+\newcommand{\camBorderFT}{\todo{run nb}}%
+\newcommand{\camCorr}{\todo{run nb}}%
+\newcommand{\camCorrWrong}{\todo{run nb}}%
+\newcommand{\camCorrRight}{\todo{run nb}}%
+\newcommand{\camAreaWrongFT}{\todo{run nb}}%
+\newcommand{\camAreaRightFT}{\todo{run nb}}%
+\newcommand{\camAreaTrend}{\todo{run nb}}%
+\newcommand{\camTopTrend}{\todo{run nb}}%
+\newcommand{\camBorderTrend}{\todo{run nb}}%
+\newcommand{\camPArea}{\todo{run nb}}%
+\newcommand{\camPBorder}{\todo{run nb}}%
+\newcommand{\camFixed}{\todo{run nb}}%
+\newcommand{\camBroken}{\todo{run nb}}%
+}
 \title{Recognising 90 Animal Classes with Transfer Learning, Fine-Tuning and Grad-CAM}
-\author{Abdelrahman, Basel, Kady \\ Team \todo{No}}
+\author{Abdelrahman Emad, Basel Mohamed, Mohamed Elkady \\ Team 19}
 \date{December 2026}
+\makeatletter\renewcommand\maketitle{\twocolumn[{\centering{\LARGE\@title\par}\vspace{0.4em}{\large\@author\par}\vspace{0.2em}{\@date\par}\vspace{0.8em}}]}\makeatother
 \begin{document}
 \maketitle
 \begin{abstract}
-\todo{Kady: about 150 words}
+Recognising animal species in photographs is a basic tool for biodiversity monitoring, but labelled data are scarce. We study transfer learning on \texttt{mertcobanov/animals}, a balanced dataset of 5,400 photographs in 90 classes (42 training images per class). ResNet-50, DenseNet-121 and GoogLeNet, pretrained on ImageNet, were first used as frozen feature extractors with a new linear head. ResNet-50 had the best validation macro-F1 (0.939) and reached 93.0\% test accuracy. Fine-tuning its last residual stage raised validation macro-F1 to 0.948 and test accuracy to 93.6\% (macro-F1 0.936), a gain of five test images that is not statistically significant; unfreezing the whole network overfitted. Grad-CAM maps that we implemented with hooks show that fine-tuning made the model's focus sharper and moved it most on the images whose prediction changed, while the remaining errors look at the animal and confuse similar species such as mouse and rat or dolphin and shark. For this small, ImageNet-like dataset, frozen pretrained features already give most of the achievable accuracy.
 \end{abstract}
 \input{sec1_intro}
 \input{sec2_data}
@@ -17,6 +42,6 @@
 \input{sec4_results}
 \input{sec5_conclusion}
 \section*{Author contributions}
-Basel designed the data sampling, preprocessing and augmentation pipeline and drafted the Introduction, Dataset and Conclusion sections. Abdelrahman implemented and benchmarked the transfer learning and progressive fine-tuning models and compiled the metrics and training diagnostics. Kady developed the hook-based Grad-CAM pipeline, carried out the domain-shift and error analysis, and assembled the final paper and notebook.
-\input{references}
+Basel designed the data sampling, preprocessing and augmentation pipeline and drafted the Introduction, Dataset and Conclusion sections. Abdelrahman implemented and benchmarked the transfer learning and progressive fine-tuning models and compiled the metrics and training diagnostics. Mohamed Elkady developed the hook-based Grad-CAM pipeline, carried out the domain-shift and error analysis, and assembled the final paper and notebook.
+{\footnotesize\setlength{\itemsep}{0pt}\input{references}}
 \end{document}

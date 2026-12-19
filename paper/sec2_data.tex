@@ -1,16 +1,16 @@
 \section{Dataset and preprocessing}
 \subsection{Source and properties}
-We use the dataset \texttt{mertcobanov/animals} from Hugging Face~\cite{animals}. It has a single labelled split of 5,400 colour images in 90 animal classes, with 60 images per class, so it is exactly balanced (Figure~\ref{fig:dist}). Image resolution varies widely: widths range from \todo{min} to \todo{max} pixels (median \todo{median}) and heights from \todo{min} to \todo{max} pixels (median \todo{median}). Figure~\ref{fig:samples} shows examples. The dataset page gives no description of how the images were collected or of their licence, which limits what can be said about their quality and possible biases.
+We use the dataset \texttt{mertcobanov/animals} from Hugging Face~\cite{animals}. It has a single labelled split of 5,400 colour images in 90 animal classes, with 60 images per class, so it is exactly balanced (Figure~\ref{fig:dist}). Image resolution varies widely: widths range from 145 to 4,928 pixels (median 480) and heights from 120 to 4,064 pixels (median 347); all images are RGB. Figure~\ref{fig:samples} shows examples. The dataset page gives no description of how the images were collected or of their licence, which limits what can be said about their quality and possible biases.
 
 \subsection{Sampling and split}
 The assignment allows at most 8,000 class-balanced images; the dataset is smaller, so all images are kept. We then make a stratified split with seed 42: 3,780 training, 810 validation and 810 test images, that is 42, 9 and 9 per class. Model selection uses only the validation set. With nine test images per class, a single error changes the recall of that class by about 11 percentage points, so per-class results should be read with caution.
 
 \begin{figure}[tbp]
-\centering\fig{class_distribution.png}{0.85\linewidth}
+\centering\fig{class_distribution.png}{\linewidth}
 \caption{Number of images per class in the training, validation and test sets.}\label{fig:dist}
 \end{figure}
 \begin{figure}[tbp]
-\centering\fig{samples.png}{0.8\linewidth}
+\centering\fig{samples.png}{0.85\linewidth}
 \caption{Twelve training images with their labels.}\label{fig:samples}
 \end{figure}
 
